@@ -1,0 +1,139 @@
+# Milestone v0.1 — Issue List (12–14h)
+
+### 1) Define Acceptance Criteria & Samples (1h)
+
+**Goal:** Lock the MVP acceptance test: one question → grounded answer with citation or proper fallback.
+**Tasks:**
+
+* Write 3 canonical questions + expected answers (with/without KB support).
+* Define JSON I/O schemas for `/answer`.
+  **Acceptance:** A markdown file `UAT.md` with 3 scenarios and exact expected outputs.
+
+### 2) Notion KB Export Plan (1h)
+
+**Goal:** Decide and document how the KB snapshot is produced for MVP.
+**Tasks:**
+
+* Choose manual export vs. basic script; define snapshot directory layout.
+* Document chunk size (500–1000 tokens), metadata fields.
+  **Acceptance:** `docs/kb_snapshot.md` with folder structure and example page export.
+
+### 3) KB Chunking & Cleaning Script (1–2h)
+
+**Goal:** Produce clean, chunked text files/JSON from the Notion snapshot.
+**Tasks:**
+
+* Implement text extraction + chunking; keep `page_id`, `title`, `url`.
+* Save to `data/chunks/*.jsonl`.
+  **Acceptance:** Running script outputs ≥1 sample page chunked into JSONL.
+
+### 4) Embeddings Generation (1–2h)
+
+**Goal:** Generate embeddings for chunks and persist a lightweight index.
+**Tasks:**
+
+* Implement CLI to encode `data/chunks/*.jsonl` → `data/index/*.parquet` (or similar).
+* Store vector + metadata.
+  **Acceptance:** Index exists on disk; log item count == chunks count.
+
+### 5) Retriever (Top-K) (1h)
+
+**Goal:** Retrieve top-K relevant chunks given a query.
+**Tasks:**
+
+* Implement simple cosine similarity search over the on-disk index.
+* Return top-K (3–5) chunks with scores.
+  **Acceptance:** Unit test returns expected top-1 for a known query.
+
+### 6) Grounded Answering Prompt (1–2h)
+
+**Goal:** Build a constrained prompt that answers only from provided context.
+**Tasks:**
+
+* Few-shot style with rules (no hallucination, cite sources).
+* Include language mirroring (respond in input language).
+  **Acceptance:** For provided samples, LLM answers with at least one citation or declines.
+
+### 7) Confidence & Fallback Logic (1h)
+
+**Goal:** Decide when to decline.
+**Tasks:**
+
+* Threshold on max similarity and/or calibration heuristic.
+* Implement fallback template (“I couldn’t find this in our knowledge base…”).
+  **Acceptance:** Queries below threshold reliably produce fallback + reason.
+
+### 8) HTTP Endpoint `/answer` (FastAPI) (1–2h)
+
+**Goal:** Single POST endpoint.
+**Tasks:**
+
+* Validate input (`user_id`, `channel`, `text`, `lang?`).
+* Call retriever → LLM → return JSON `{answer, confidence, citations, fallback}`.
+  **Acceptance:** cURL example returns valid JSON per `UAT.md`.
+
+### 9) Telegram Bot Adapter (MVP) (1–2h)
+
+**Goal:** Minimal channel integration.
+**Tasks:**
+
+* Webhook or polling (choose one).
+* Normalize incoming message → call HTTP service → send reply.
+  **Acceptance:** Sending a message in Telegram produces a grounded reply.
+
+### 10) Unknowns Logging (1h)
+
+**Goal:** Persist unresolved queries.
+**Tasks:**
+
+* Append JSONL/CSV with `timestamp, user_id, channel, text, top_k_matches, reason`.
+* Rotate files daily.
+  **Acceptance:** Unknown query produces a new line with expected fields.
+
+### 11) Basic Tests (happy/fallback) (1h)
+
+**Goal:** Minimal coverage to prevent regressions.
+**Tasks:**
+
+* Test retriever on a toy KB.
+* Test `/answer` for happy-path + fallback.
+  **Acceptance:** `pytest -q` passes locally.
+
+### 12) Ops & Docs (1h)
+
+**Goal:** Make it runnable in one go.
+**Tasks:**
+
+* Add `Makefile` targets: `make snapshot`, `make embed`, `make run`, `make test`.
+* Update `README` with runbook (Telegram setup, env vars, KB refresh).
+  **Acceptance:** Fresh clone → commands run end-to-end with sample data.
+
+---
+
+## Optional Stretch (post-v0.1, 4–6h)
+
+### S1) Language Detection + Multilingual Best-Effort (1–2h)
+
+Add lang detect; route prompt accordingly; echo language in output.
+
+### S2) Citation Formatting (0.5–1h)
+
+Pretty-print titles + deep links; truncate long URLs.
+
+### S3) Rate Limiting & Basic Abuse Guard (1h)
+
+Per-user/channel simple token bucket; friendly error when throttled.
+
+### S4) Healthcheck & Simple Metrics (1h)
+
+`/healthz`, counters for requests, fallbacks, avg latency (in logs or simple endpoint).
+
+### S5) Manual KB Refresh Script (0.5–1h)
+
+Single command to rebuild chunks + embeddings; prints stats deltas.
+
+---
+
+## Suggested Execution Order (Critical Path)
+
+1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 11 → 10 → 12 → 9
