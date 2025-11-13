@@ -44,13 +44,13 @@ HTML_PAGE = """
 <body>
     <div class=\"card\">
         <h1>Customer Support RAG</h1>
-        <p>Введите вопрос и нажмите «Получить ответ». Форма вызывает <code>/api/v1/answer</code>.</p>
+        <p>Enter a question and press “Get answer”. The form calls <code>/api/v1/answer</code>.</p>
         <form id=\"qa-form\">
-            <label for=\"question\">Ваш вопрос</label>
-            <textarea id=\"question\" placeholder=\"Например: Do you ship internationally?\" required></textarea>
-            <button type=\"submit\">Получить ответ</button>
+            <label for=\"question\">Your question</label>
+            <textarea id=\"question\" placeholder=\"For example: Do you ship internationally?\" required></textarea>
+            <button type=\"submit\">Get answer</button>
         </form>
-        <div id=\"result\" class=\"result\">Ответ появится здесь.</div>
+        <div id=\"result\" class=\"result\">Answer will appear here.</div>
         <div id=\"meta\" class=\"meta\"></div>
         <div id=\"citations\"></div>
     </div>
@@ -66,7 +66,7 @@ form.addEventListener('submit', async (event) => {
     const text = questionEl.value.trim();
     if (!text) return;
     form.querySelector('button').disabled = true;
-    resultEl.textContent = 'Запрашиваем ответ…';
+    resultEl.textContent = 'Requesting answer…';
     metaEl.textContent = '';
     citationsEl.innerHTML = '';
 
@@ -86,7 +86,7 @@ form.addEventListener('submit', async (event) => {
         metaEl.textContent = `confidence=${data.confidence.toFixed(2)} · fallback=${data.fallback}`;
 
         if (data.citations && data.citations.length > 0) {
-            citationsEl.innerHTML = '<strong>Источники:</strong>' + data.citations.map((c) => `\n                <div class=\"citation\">• <a href=\"${c.url}\" target=\"_blank\">${c.title}</a></div>`).join('');
+            citationsEl.innerHTML = '<strong>Sources:</strong>' + data.citations.map((c) => `\n                <div class=\"citation\">• <a href=\"${c.url}\" target=\"_blank\">${c.title}</a></div>`).join('');
         }
     } catch (err) {
         resultEl.innerHTML = `<span class=\"error\">${err.message}</span>`;

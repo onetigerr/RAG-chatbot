@@ -223,3 +223,4 @@ E-commerce, SaaS, and service businesses handling recurring inbound support requ
 - Run API: `uvicorn support_rag.api.server:app --host 0.0.0.0 --port 8000 --reload`
 - Health check: open `http://localhost:8000/api/v1/healthz` → `{ "status": "ok" }`
 - Answer stub: `POST http://localhost:8000/api/v1/answer` with JSON `{ "text": "hi" }`
+- Sample KB lives in `data/notion_raw/`. The naive retriever looks for `return` (Returns & Exchanges) and `ship` (Shipping Policy); anything else falls back politely and should be logged later.
